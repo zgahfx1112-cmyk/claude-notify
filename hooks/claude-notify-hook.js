@@ -53,7 +53,7 @@ process.stdin.on('end', () => {
     let cmd;
 
     if (platform === 'win32') {
-        const ps1 = path.join(HOOKS_DIR, 'notify.ps1').replace(/\\/g, '\\\\');
+        const ps1 = path.join(HOOKS_DIR, 'notify.ps1').replace(/\\/g, '/');
         cmd = `powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "${ps1}" -ProjectName "${projectName}"`;
     } else if (platform === 'darwin') {
         cmd = `bash "${path.join(HOOKS_DIR, 'notify-mac.sh')}" "${projectName}"`;
