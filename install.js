@@ -122,28 +122,45 @@ function updateSettings(action = 'add') {
     settings.hooks.Stop = [];
   }
 
-  const hookConfig = {
-    type: 'command',
-    command: `node ${path.join(SKILL_DIR, 'hooks', 'claude-notify-hook.js').replace(/\\/g, '\\\\')}`,
-    timeout: 5
+  // Use forward slashes for cross-platform compatibility
+  const hookCommand = `node "${path.join(SKILL_DIR, 'hooks', 'claude-notify-hook.js').replace(/\\/g, '/')}"`;
+
+  const hookGroup = {
+    hooks: [{
+      command: hookCommand,
+      statusMessage: 'Sending notification...',
+      timeout: 10,
+      type: 'command',
+      async: true
+    }]
   };
 
-  // Check if hook already exists
-  const existingIndex = settings.hooks.Stop.findIndex(
-    h => h.command && h.command.includes(SKILL_NAME)
-  );
+  // Check if hook already exists (search inside nested hooks arrays)
+  let existingGroupIndex = -1;
+  for (let i = 0; i < settings.hooks.Stop.length; i++) {
+    const group = settings.hooks.Stop[i];
+    if (group.hooks && group.hooks.some(h => h.command && h.command.includes(SKILL_NAME))) {
+      existingGroupIndex = i;
+      break;
+    }
+    // Also check flat format (legacy)
+    if (group.command && group.command.includes(SKILL_NAME)) {
+      existingGroupIndex = i;
+      break;
+    }
+  }
 
   if (action === 'add') {
-    if (existingIndex === -1) {
-      settings.hooks.Stop.push(hookConfig);
+    if (existingGroupIndex === -1) {
+      settings.hooks.Stop.push(hookGroup);
       log('✓ Added Stop hook to settings.json', 'success');
     } else {
-      settings.hooks.Stop[existingIndex] = hookConfig;
+      settings.hooks.Stop[existingGroupIndex] = hookGroup;
       log('✓ Updated existing Stop hook in settings.json', 'success');
     }
   } else if (action === 'remove') {
-    if (existingIndex !== -1) {
-      settings.hooks.Stop.splice(existingIndex, 1);
+    if (existingGroupIndex !== -1) {
+      settings.hooks.Stop.splice(existingGroupIndex, 1);
       log('✓ Removed Stop hook from settings.json', 'success');
     } else {
       log('ℹ Stop hook not found in settings.json', 'info');
