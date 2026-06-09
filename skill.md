@@ -1,3 +1,8 @@
+---
+name: claude-notify
+description: 当 Claude Code 完成任务时，自动发送系统通知、播放提示音并闪烁终端窗口（跨平台支持）
+---
+
 # Claude Code 任务完成通知（跨平台）
 
 当 Claude Code 完成任务或暂停等待输入时，自动发送系统通知、播放提示音并闪烁终端窗口。
