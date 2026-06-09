@@ -2,11 +2,13 @@
 /**
  * Claude Code Notification Hook - Cross-platform dispatcher
  * Reads Stop hook stdin, filters tool_use, dispatches to platform script
+ *
+ * Note: "async: true" in settings.json means Claude Code won't block on this hook.
+ * No need for detached processes or "start" commands — just exec normally.
  */
 
 const { exec } = require('child_process');
 const path = require('path');
-const fs = require('fs');
 const os = require('os');
 
 const HOOKS_DIR = __dirname;
@@ -50,16 +52,21 @@ process.stdin.on('end', () => {
 
     // Dispatch to platform-specific script
     const platform = os.platform();
-    let cmd;
 
     if (platform === 'win32') {
-        const ps1 = path.join(HOOKS_DIR, 'notify.ps1').replace(/\\/g, '/');
-        cmd = `powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "${ps1}" -ProjectName "${projectName}"`;
+        const ps1 = path.join(HOOKS_DIR, 'notify.ps1');
+        const cmd = `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${ps1}" -ProjectName "${projectName}"`;
+        exec(cmd, (err) => {
+            if (err) process.stderr.write(err.message + '\n');
+        });
     } else if (platform === 'darwin') {
-        cmd = `bash "${path.join(HOOKS_DIR, 'notify-mac.sh')}" "${projectName}"`;
+        const sh = path.join(HOOKS_DIR, 'notify-mac.sh');
+        exec(`bash "${sh}" "${projectName}"`, () => {});
     } else {
-        cmd = `bash "${path.join(HOOKS_DIR, 'notify-linux.sh')}" "${projectName}"`;
+        const sh = path.join(HOOKS_DIR, 'notify-linux.sh');
+        exec(`bash "${sh}" "${projectName}"`, () => {});
     }
 
-    exec(cmd, { windowsHide: true }, () => {});
+    // Don't call process.exit() — let exec finish naturally.
+    // "async: true" in settings.json handles the non-blocking behavior.
 });

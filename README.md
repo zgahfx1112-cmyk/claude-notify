@@ -1,31 +1,31 @@
 # Claude Notify Skill
 
-A cross-platform notification skill for Claude Code that alerts you when tasks complete or pause for input.
+Claude Code 跨平台任务完成通知技能 —— 当任务完成或暂停等待输入时，自动发送系统通知、播放提示音并闪烁终端窗口。
 
-## Features
+## 特性
 
-- 🔔 **System Notifications**: Native toast notifications on Windows, macOS, and Linux
-- 🔊 **Sound Alerts**: Optional sound notification when Claude Code finishes
-- ✨ **Window Flashing**: Flashes the Claude Code window 3 times to attract attention (Windows)
-- 🎯 **Smart Filtering**: Only notifies when Claude actually stops, not when calling tools
-- 🌍 **Cross-Platform**: Works on Windows, macOS, and Linux
-- 🎨 **Customizable**: Edit notification text, sounds, and behavior
+- 🔔 **系统通知**：Windows / macOS / Linux 原生 Toast 通知
+- 🔊 **提示音**：任务完成时播放系统提示音
+- ✨ **窗口闪烁**：Claude Code 窗口标题栏闪烁 3 次吸引注意力（Windows）
+- 🎯 **智能过滤**：仅在 Claude 真正停止时触发，调用工具期间不会误触发
+- 🌍 **跨平台**：支持 Windows、macOS 和 Linux
+- 🎨 **可自定义**：通知文案、声音、行为均可修改
 
-## Quick Install
+## 一键安装
 
-### Windows (PowerShell)
+### Windows（PowerShell）
 
 ```powershell
 irm https://raw.githubusercontent.com/zgahfx1112-cmyk/claude-notify/main/install.ps1 | iex
 ```
 
-### macOS/Linux (Bash)
+### macOS / Linux（Bash）
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/zgahfx1112-cmyk/claude-notify/main/install.sh)
 ```
 
-### Universal (Node.js)
+### 通用安装（Node.js）
 
 ```bash
 git clone https://github.com/zgahfx1112-cmyk/claude-notify.git
@@ -33,170 +33,181 @@ cd claude-notify
 node install.js
 ```
 
-## Manual Installation
+## 手动安装
 
-1. Clone this repository:
+1. 克隆仓库：
    ```bash
    git clone https://github.com/zgahfx1112-cmyk/claude-notify.git ~/.claude/skills/claude-notify
    ```
 
-2. Set permissions (Linux/macOS only):
+2. 设置权限（仅 Linux / macOS）：
    ```bash
    chmod +x ~/.claude/skills/claude-notify/hooks/*.sh
    ```
 
-3. Add the Stop hook to `~/.claude/settings.json`:
+3. 在 `~/.claude/settings.json` 中注册 Stop Hook：
    ```json
    {
      "hooks": {
        "Stop": [
          {
-           "type": "command",
-           "command": "node ~/.claude/skills/claude-notify/hooks/claude-notify-hook.js",
-           "timeout": 5
+           "hooks": [
+             {
+               "type": "command",
+               "command": "node ~/.claude/skills/claude-notify/hooks/claude-notify-hook.js",
+               "statusMessage": "Sending notification...",
+               "timeout": 10,
+               "async": true
+             }
+           ]
          }
        ]
      }
    }
    ```
 
-4. Restart Claude Code or run `/hooks` to reload
+   > **Windows 用户**注意：`command` 路径需使用正斜杠，并替换为你的实际用户名：
+   > `"command": "node C:/Users/你的用户名/.claude/skills/claude-notify/hooks/claude-notify-hook.js"`
 
-## How It Works
+   > 如果已有其他 Hook（如 SessionStart），只需把 `Stop` 数组**追加**到现有的 `hooks` 对象中，不要覆盖已有配置。
 
-When Claude Code completes a response, it triggers the `Stop` hook. The hook:
+4. 重启 Claude Code 或执行 `/hooks` 重新加载配置
 
-1. Reads session information from stdin
-2. Checks if Claude is still working (calling tools) or has finished
-3. If finished, extracts the project name from the session path
-4. Triggers platform-specific notifications:
-   - **Windows**: Plays system sound, shows toast notification, flashes window
-   - **macOS**: Uses `osascript` for notifications and sound
-   - **Linux**: Uses `notify-send` and `paplay` (if available)
+## 工作原理
 
-## Configuration
+当 Claude Code 完成回复时，会触发 `Stop` Hook。Hook 的执行流程如下：
 
-### Disable Sound
+1. 从 stdin 读取会话信息
+2. 检查 Claude 是仍在工作（调用工具）还是已完成
+3. 如果已完成，从会话路径中提取项目名称
+4. 根据平台分发通知：
+   - **Windows**：播放系统声音 → 弹出 Toast 通知 → 闪烁窗口 3 次
+   - **macOS**：通过 `osascript` 发送通知和声音
+   - **Linux**：通过 `notify-send` 和 `paplay` 发送通知和声音
 
-Edit the platform-specific script in `~/.claude/skills/claude-notify/hooks/`:
+## 配置
 
-- **Windows**: `notify.ps1` - Comment out the `PlaySound()` line
-- **macOS**: `notify-mac.sh` - Comment out the `afplay` line
-- **Linux**: `notify-linux.sh` - Comment out the `paplay` line
+### 关闭声音
 
-### Change Notification Text
+编辑 `~/.claude/skills/claude-notify/hooks/` 下对应平台的脚本：
 
-Edit the same scripts and modify the notification message text.
+- **Windows**：`notify.ps1` — 注释掉声音播放代码
+- **macOS**：`notify-mac.sh` — 注释掉 `afplay` 行
+- **Linux**：`notify-linux.sh` — 注释掉 `paplay` 行
 
-### Adjust Window Flashing (Windows)
+### 修改通知文案
 
-Edit `notify.ps1` and change the flash count in the `FlashWindow` loop.
+编辑对应平台的脚本，修改通知消息文本即可。
 
-## Uninstall
+### 调整窗口闪烁次数（Windows）
+
+编辑 `notify.ps1`，修改 `FlashWindow` 循环中的闪烁次数。
+
+## 卸载
 
 ```bash
 node ~/.claude/skills/claude-notify/install.js --uninstall
 ```
 
-Or manually:
+或手动卸载：
 
-1. Remove the skill directory:
+1. 删除 Skill 目录：
    ```bash
    rm -rf ~/.claude/skills/claude-notify
    ```
 
-2. Remove the Stop hook from `~/.claude/settings.json`
+2. 从 `~/.claude/settings.json` 中移除 Stop Hook 配置
 
-3. Restart Claude Code
+3. 重启 Claude Code
 
-## Platform-Specific Notes
+## 各平台说明
 
 ### Windows
 
-- Uses PowerShell for notifications
-- Requires Windows 10 or later for toast notifications
-- Window flashing uses Win32 API
+- 使用 PowerShell 实现通知
+- 需要 Windows 10 及以上版本才能使用 Toast 通知
+- 窗口闪烁使用 Win32 API（`FlashWindow`）
 
 ### macOS
 
-- Uses native `osascript` (AppleScript) for notifications
-- Sound uses `afplay` with system sounds from `/System/Library/Sounds/`
-- No additional dependencies required
+- 使用系统自带的 `osascript`（AppleScript）发送通知
+- 声音使用 `afplay` 播放 `/System/Library/Sounds/` 下的系统音效
+- 无需额外依赖
 
 ### Linux
 
-- Requires `notify-send` (from `libnotify-bin`)
-- Sound requires `paplay` (PulseAudio) or `aplay` (ALSA)
-- Install dependencies:
+- 需要 `notify-send`（来自 `libnotify-bin`）
+- 声音需要 `paplay`（PulseAudio）或 `aplay`（ALSA）
+- 安装依赖：
   ```bash
-  # Ubuntu/Debian
+  # Ubuntu / Debian
   sudo apt install libnotify-bin pulseaudio-utils
-  
+
   # Fedora
   sudo dnf install libnotify pulseaudio-utils
-  
+
   # Arch
   sudo pacman -S libnotify pulseaudio
   ```
 
-## Troubleshooting
+## 常见问题
 
-### Notifications not showing
+### 通知不弹出
 
-1. Check if the hook is registered:
+1. 检查 Hook 是否已注册：
    ```bash
    cat ~/.claude/settings.json | grep -A 5 "Stop"
    ```
 
-2. Test the hook manually:
+2. 手动测试 Hook：
    ```bash
    echo '{"stop_reason":"end_turn"}' | node ~/.claude/skills/claude-notify/hooks/claude-notify-hook.js
    ```
 
-3. Check permissions (Linux/macOS):
+3. 检查脚本权限（Linux / macOS）：
    ```bash
    ls -la ~/.claude/skills/claude-notify/hooks/*.sh
    ```
 
-### Sound not playing
+### 没有声音
 
-- **Windows**: Check system volume and notification settings
-- **macOS**: Ensure system sounds are enabled in System Preferences
-- **Linux**: Verify PulseAudio/ALSA is running and `paplay`/`aplay` is installed
+- **Windows**：检查系统音量和通知设置
+- **macOS**：确保「系统偏好设置」中已启用系统声音
+- **Linux**：确认 PulseAudio / ALSA 正在运行，且已安装 `paplay` / `aplay`
 
-### Window not flashing (Windows)
+### 窗口不闪烁（Windows）
 
-- Ensure you're using Windows Terminal
-- Check that window flashing is enabled in Windows settings
+- 确保使用的是 Windows Terminal
+- 检查 Windows 设置中是否启用了窗口闪烁
 
-## Development
+## 开发调试
 
-To modify and test locally:
+修改和本地测试：
 
-1. Edit files in `~/.claude/skills/claude-notify/`
-2. Test the hook:
+1. 编辑 `~/.claude/skills/claude-notify/` 中的文件
+2. 测试 Hook：
    ```bash
    echo '{"stop_reason":"end_turn"}' | node ~/.claude/skills/claude-notify/hooks/claude-notify-hook.js
    ```
-3. Restart Claude Code to apply changes
+3. 重启 Claude Code 使修改生效
 
-## Contributing
+## 贡献
 
-Contributions are welcome! Please:
+欢迎贡献代码！请遵循以下流程：
 
-1. Fork the repository
-2. Create a feature branch
-3. Test your changes on all platforms
-4. Submit a pull request
+1. Fork 本仓库
+2. 创建功能分支
+3. 在所有平台上测试你的修改
+4. 提交 Pull Request
 
-## License
+## 许可证
 
-MIT License - see [LICENSE](LICENSE) file for details
+MIT License — 详见 [LICENSE](LICENSE) 文件
 
-## Author
+## 作者
 
-Created by zgahfx1112-cmyk
+由 zgahfx1112-cmyk 创建
 
-## Support
+## 支持
 
-For issues and questions, please open an issue on [GitHub](https://github.com/zgahfx1112-cmyk/claude-notify/issues).
+如有问题，请在 [GitHub](https://github.com/zgahfx1112-cmyk/claude-notify/issues) 上提交 Issue。
